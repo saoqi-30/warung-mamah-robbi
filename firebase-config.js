@@ -1,9 +1,10 @@
-// Ganti nilai contoh ini dengan konfigurasi aplikasi web dari Firebase Console.
+
 export const firebaseConfig = {
-  apiKey: "ISI_API_KEY",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  storageBucket: "ISI_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "ISI_MESSAGING_SENDER_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyCTiNl9gqoGi7_bnSiJBfU1M9yMS6f8lOE",
+  authDomain: "warung-mamah-robbi.firebaseapp.com",
+  projectId: "warung-mamah-robbi",
+  storageBucket: "warung-mamah-robbi.firebasestorage.app",
+  messagingSenderId: "31748924953",
+  appId: "1:31748924953:web:3e05f6572ca9654bd3ac88"
 };
+
