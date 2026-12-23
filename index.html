@@ -75,6 +75,7 @@ function showCart(){
  $("cartPanel").innerHTML=`<div class="row"><h3>Keranjang</h3><button class="secondary" id="closeCart">Tutup</button></div>`+(entries.length?entries.map(({p,q})=>`<div class="row"><div><b>${esc(p.name)}</b><div class="muted">${q} × ${money(p.price)}</div></div><div class="actions"><button class="secondary" data-minus="${p.id}">−</button><b>${q}</b><button data-plus="${p.id}">+</button></div></div>`).join(""):"<p class=muted>Keranjang kosong.</p>")+`<hr><div class="row"><b>Total</b><span class="total">${money(total)}</span></div><div class="field"><label>Nama pembeli</label><input id="buyer" placeholder="Nama kamu"></div><div class="field"><label>Alamat pengiriman</label><textarea id="address" rows="2" placeholder="Alamat lengkap"></textarea></div><button id="checkout" ${entries.length?"":"disabled"}>Pesan melalui WhatsApp</button>`;
 }
 $("cartPanel").onclick=e=>{
+  if(e.target.matches("input, textarea, label"))return;
  if(e.target.id==="closeCart"){$("cartPanel").classList.add("hidden");return}
  let plus=e.target.dataset.plus,minus=e.target.dataset.minus;
  if(plus){let p=products.find(x=>x.id===plus);if(cart[plus]<p.stock)cart[plus]++}
