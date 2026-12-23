@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b45"><title>Warung Mamah Robbi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--g:#176b45;--bg:#f4f7f4;--ink:#183329;--muted:#68786f;--line:#e1eae3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial}
+header{background:var(--g);color:#fff;padding:18px 16px 20px;border-radius:0 0 22px 22px}
+.brand{display:flex;align-items:center;gap:10px}.logo{background:#fff;color:var(--g);font-weight:900;padding:10px;border-radius:12px}
+h1{font-size:18px;margin:0}header p{font-size:12px;color:#d7f5e3;margin:3px 0}
+.hero{background:#fff;color:var(--ink);border-radius:14px;padding:14px;margin-top:15px}.hero b{color:var(--g);font-size:18px}
+main{max-width:760px;margin:auto;padding:14px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+input,textarea,select{font:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:white}
+button{font:600 14px system-ui;border:0;border-radius:10px;padding:10px 13px;background:var(--g);color:white;cursor:pointer}
+.secondary{background:#e8f1ea;color:var(--g)}.danger{background:#fff0ee;color:#a33}
+.toolbar{display:flex;gap:8px;margin:12px 0}.toolbar input{flex:1;min-width:0}
+.filters{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.filters button{white-space:nowrap}.filters .active{background:var(--g);color:#fff}.filters button:not(.active){background:#e8f1ea;color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.pic{height:78px;border-radius:10px;background:#eff8f1;display:grid;place-items:center;font-size:36px}
+h3{font-size:15px;margin:9px 0 2px}.muted{font-size:12px;color:var(--muted)}.price{font-weight:800;color:var(--g);margin:8px 0}
+.product button{width:100%}.panel{margin:12px 0}.hidden{display:none!important}.field{margin:10px 0}.field label{font-size:12px;font-weight:700;display:block;margin-bottom:5px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.total{font-weight:850;color:var(--g);font-size:20px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">WM</div><div><h1>WARUNG MAMAH ROBBI</h1><p>Belanja hemat, kebutuhan lengkap!</p></div></div>
+<div class="hero"><b>Selamat datang! 👋</b><p>Pilih kebutuhan sehari-hari, lalu pesan langsung melalui WhatsApp.</p></div></header>
+<main>
+<div class="row"><h2 style="font-size:18px">Katalog sembako</h2><button class="secondary" id="cartBtn">🛒 Keranjang (0)</button></div>
+<div class="toolbar"><input id="search" placeholder="Cari beras, minyak, gula..."><button class="secondary" id="adminBtn">Admin</button></div>
+<div class="filters" id="filters"></div><section id="catalog" class="grid"></section>
+<section id="cartPanel" class="panel hidden"></section><section id="adminPanel" class="panel hidden"></section>
+<section class="panel"><b>📍 Lokasi warung</b><p class="muted">Di depan Masjid Jamie Nuruk Haq, Desa Segaran</p><b>💬 WhatsApp</b><p class="muted">081288973829</p><p class="muted" id="syncStatus">Menghubungkan katalog online…</p></section>
+</main><footer>WARUNG MAMAH ROBBI · Terima kasih sudah berbelanja ❤️</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+// Tempel konfigurasi Firebase dari Firebase Console pada file firebase-config.js.
+import { firebaseConfig } from "./firebase-config.js";
+const app=initializeApp(firebaseConfig), db=getFirestore(app), auth=getAuth(app), productsRef=collection(db,"products");
+let currentUser=null;
+onAuthStateChanged(auth,user=>{currentUser=user;if(admin)showAdmin()});
+const WA="6281288973829";
+let products=[],cart={},filter="Semua",admin=false;
+const $=id=>document.getElementById(id),money=n=>"Rp"+Number(n).toLocaleString("id-ID");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const seed=[
+{id:"beras",name:"Beras Premium",unit:"5 kg",price:75000,stock:12,emoji:"🍚",cat:"Makanan"},
+{id:"minyak",name:"Minyak Goreng",unit:"1 liter",price:18000,stock:20,emoji:"🫗",cat:"Lainnya"},
+{id:"gula",name:"Gula Pasir",unit:"1 kg",price:17500,stock:15,emoji:"🍬",cat:"Makanan"},
+{id:"telur",name:"Telur Ayam",unit:"1 kg",price:29000,stock:10,emoji:"🥚",cat:"Lainnya"},
+{id:"mie",name:"Mie Instan",unit:"1 bungkus",price:3500,stock:40,emoji:"🍜",cat:"Makanan"},
+{id:"tepung",name:"Tepung Terigu",unit:"1 kg",price:14000,stock:9,emoji:"🌾",cat:"Makanan"},
+{id:"kopi",name:"Kopi Sachet",unit:"1 sachet",price:2000,stock:30,emoji:"☕",cat:"Makanan"},
+{id:"air",name:"Air Mineral",unit:"600 ml",price:4000,stock:24,emoji:"💧",cat:"Minuman"}];
+function render(){
+ $("cartBtn").textContent=`🛒 Keranjang (${Object.values(cart).reduce((a,b)=>a+b,0)})`;
+ $("filters").innerHTML=["Semua","Makanan","Minuman","Lainnya"].map(x=>`<button class="${filter===x?"active":""}" data-filter="${x}">${x}</button>`).join("");
+ $("catalog").innerHTML=products.filter(p=>(filter==="Semua"||p.cat===filter)&&p.name.toLowerCase().includes($("search").value.toLowerCase())).map(p=>`<article class="product"><div class="pic">${esc(p.emoji||"🛍️")}</div><h3>${esc(p.name)}</h3><div class="muted">${esc(p.unit)} · Stok ${p.stock}</div><div class="price">${money(p.price)}</div><button data-add="${p.id}" ${p.stock<=0?"disabled":""}>＋ Tambah</button></article>`).join("")||"<p>Produk tidak ditemukan.</p>";
+}
+async function seedIfEmpty(){const snap=await getDocs(productsRef);if(snap.empty){for(const p of seed)await setDoc(doc(db,"products",p.id),p)}}
+onSnapshot(productsRef,snap=>{products=snap.docs.map(d=>({id:d.id,...d.data()}));$("syncStatus").textContent="✓ Katalog tersinkron online";render()},err=>{$("syncStatus").textContent="Gagal memuat katalog: "+err.message});
+seedIfEmpty().catch(e=>{$("syncStatus").textContent="Database belum siap: "+e.message});
+$("filters").onclick=e=>{if(e.target.dataset.filter){filter=e.target.dataset.filter;render()}};
+$("catalog").onclick=e=>{let id=e.target.dataset.add;if(id){let p=products.find(x=>x.id===id);if((cart[id]||0)<p.stock)cart[id]=(cart[id]||0)+1;render()}};
+$("search").oninput=render;$("cartBtn").onclick=showCart;$("adminBtn").onclick=showAdmin;
+function showCart(){
+ $("adminPanel").classList.add("hidden");$("cartPanel").classList.remove("hidden");
+ let entries=Object.entries(cart).map(([id,q])=>({p:products.find(p=>p.id===id),q})).filter(x=>x.p&&x.q>0),total=entries.reduce((s,x)=>s+x.p.price*x.q,0);
+ $("cartPanel").innerHTML=`<div class="row"><h3>Keranjang</h3><button class="secondary" id="closeCart">Tutup</button></div>`+(entries.length?entries.map(({p,q})=>`<div class="row"><div><b>${esc(p.name)}</b><div class="muted">${q} × ${money(p.price)}</div></div><div class="actions"><button class="secondary" data-minus="${p.id}">−</button><b>${q}</b><button data-plus="${p.id}">+</button></div></div>`).join(""):"<p class=muted>Keranjang kosong.</p>")+`<hr><div class="row"><b>Total</b><span class="total">${money(total)}</span></div><div class="field"><label>Nama pembeli</label><input id="buyer" placeholder="Nama kamu"></div><div class="field"><label>Alamat pengiriman</label><textarea id="address" rows="2" placeholder="Alamat lengkap"></textarea></div><button id="checkout" ${entries.length?"":"disabled"}>Pesan melalui WhatsApp</button>`;
+}
+$("cartPanel").onclick=e=>{
+ if(e.target.id==="closeCart"){$("cartPanel").classList.add("hidden");return}
+ let plus=e.target.dataset.plus,minus=e.target.dataset.minus;
+ if(plus){let p=products.find(x=>x.id===plus);if(cart[plus]<p.stock)cart[plus]++}
+ if(minus){cart[minus]--;if(cart[minus]<=0)delete cart[minus]}
+ if(e.target.id==="checkout"){
+  let buyer=$("buyer").value.trim(),address=$("address").value.trim();if(!buyer||!address){alert("Isi nama dan alamat terlebih dahulu.");return}
+  let lines=Object.entries(cart).map(([id,q])=>{let p=products.find(x=>x.id===id);return `${p.name} (${q} x ${money(p.price)})`});
+  let total=Object.entries(cart).reduce((s,[id,q])=>s+products.find(p=>p.id===id).price*q,0);
+  location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(`Halo Warung Mamah Robbi, saya ingin memesan:\n\n${lines.join("\n")}\n\nTotal: ${money(total)}\nNama: ${buyer}\nAlamat: ${address}`);return;
+ }showCart();render();
+};
+async function showAdmin(){
+ $("cartPanel").classList.add("hidden");$("adminPanel").classList.remove("hidden");
+ if(!admin||!currentUser){$("adminPanel").innerHTML=`<h3>🔐 Login Admin</h3><p class="muted">Hanya akun admin yang sudah didaftarkan di Firebase yang dapat mengubah katalog.</p><div class="field"><label>Email admin</label><input id="adminEmail" type="email" autocomplete="username" placeholder="email admin"></div><div class="field"><label>Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password admin"></div><button id="adminLogin">Masuk admin</button><p class="muted">Buat akun admin melalui Firebase Console → Authentication → Users → Add user.</p>`;return}
+ $("adminPanel").innerHTML=`<div class="row"><h3>Kelola produk</h3><button class="secondary" id="adminClose">Tutup</button></div><p class="muted">Perubahan tersimpan ke katalog online.</p><div class="field"><label>Nama produk</label><input id="pname"></div><div class="field"><label>Satuan</label><input id="punit" placeholder="1 kg / 1 liter"></div><div class="field"><label>Harga</label><input id="pprice" type="number" min="0"></div><div class="field"><label>Stok</label><input id="pstock" type="number" min="0"></div><div class="field"><label>Emoji</label><input id="pemoji" value="🛍️"></div><div class="field"><label>Kategori</label><select id="pcat"><option>Makanan</option><option>Minuman</option><option>Lainnya</option></select></div><button id="addProduct">Tambah produk online</button><hr>${products.map(p=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #e1eae3"><div><b>${esc(p.name)}</b><div class="muted">${money(p.price)} · Stok ${p.stock}</div></div><div class="actions"><button class="secondary" data-edit="${p.id}">Edit</button><button class="danger" data-delete="${p.id}">Hapus</button></div></div>`).join("")}`;
+}
+$("adminPanel").onclick=async e=>{
+ if(e.target.id==="adminLogin"){try{await signInWithEmailAndPassword(auth,$("adminEmail").value.trim(),$("adminPassword").value);admin=true;showAdmin()}catch(err){alert("Login gagal: "+err.message)}}
+ if(e.target.id==="adminClose"){$("adminPanel").classList.add("hidden");admin=false}
+ if(e.target.id==="logout"){await signOut(auth);admin=false;showAdmin()}
+ if(e.target.id==="addProduct"){let name=$("pname").value.trim(),unit=$("punit").value.trim(),price=Number($("pprice").value),stock=Number($("pstock").value);if(!name||!unit||price<0||stock<0||!Number.isFinite(price)||!Number.isFinite(stock)){alert("Lengkapi data produk.");return}let id=crypto.randomUUID();await setDoc(doc(db,"products",id),{id,name,unit,price,stock,emoji:$("pemoji").value||"🛍️",cat:$("pcat").value});showAdmin()}
+ let del=e.target.dataset.delete;if(del&&confirm("Hapus produk?")){await deleteDoc(doc(db,"products",del));showAdmin()}
+ let edit=e.target.dataset.edit;if(edit){let p=products.find(x=>x.id===edit),name=prompt("Nama",p.name),price=prompt("Harga",p.price),stock=prompt("Stok",p.stock);if(name!==null&&price!==null&&stock!==null){await setDoc(doc(db,"products",edit),{...p,name:name.trim()||p.name,price:Math.max(0,Number(price)||0),stock:Math.max(0,Number(stock)||0)});showAdmin()}}
+};
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script></body></html>

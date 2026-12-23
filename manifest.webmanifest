@@ -1,0 +1,9 @@
+{
+  "name": "Warung Mamah Robbi",
+  "short_name": "Warung Robbi",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f4",
+  "theme_color": "#176b45",
+  "icons": []
+}
